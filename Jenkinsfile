@@ -18,5 +18,25 @@ pipeline {
                 sh 'docker push "${DOCKER_REPO}:${IMAGE_TAG}"'
             }
         }
+
+        stage('Deploy to Kubernetes') {
+            steps {
+                withCredentials([string(credentialsId: 'jenkins-auth', variable: 'KUBE_TOKEN')]) {
+                    sh '''
+                        sed -i "s|IMAGE_PLACEHOLDER|${DOCKER_REPO}:${IMAGE_TAG}|g" pod.yaml
+
+                        kubectl apply -f pod.yaml \
+                            --token="$KUBE_TOKEN" \
+                            --server=https://kubernetes:6443 \
+                            --insecure-skip-tls-verify=true
+
+                        kubectl apply -f service.yaml \
+                            --token="$KUBE_TOKEN" \
+                            --server=https://kubernetes:6443 \
+                            --insecure-skip-tls-verify=true
+                    '''
+                }
+            }
+        }
     }
 }
