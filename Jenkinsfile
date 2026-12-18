@@ -23,9 +23,9 @@ pipeline {
             steps {
                 withCredentials([string(credentialsId: 'jenkins-auth', variable: 'KUBE_TOKEN')]) {
                     sh '''
-                        sed -i "s|IMAGE_PLACEHOLDER|${DOCKER_REPO}:${IMAGE_TAG}|g" pod.yaml
+                        sed -i "s|IMAGE_PLACEHOLDER|${DOCKER_REPO}:${IMAGE_TAG}|g" deployment.yaml
 
-                        kubectl apply -f pod.yaml \
+                        kubectl apply -f deployment.yaml \
                             --token="$KUBE_TOKEN" \
                             --server=https://kubernetes:6443 \
                             --insecure-skip-tls-verify=true
