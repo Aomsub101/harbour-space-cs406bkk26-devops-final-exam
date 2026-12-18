@@ -27,7 +27,16 @@ pipeline {
                         usernameVariable: 'SSH_USER'
                     )]) {
                         sh '''
-                            scp -r -o StrictHostKeyChecking=no -o IdentitiesOnly=yes -i "$SSH_KEY" ./index.js ./node_modules "$SSH_USER"@target:~
+                            SSH_OPTS="-o StrictHostKeyChecking=no -o IdentitiesOnly=yes -i $SSH_KEY"
+                            ssh $SSH_OPTS "$SSH_USER"@target "sudo systemctl stop myapp || true"
+                            scp -r $SSH_OPTS ./index.js ./myapp.service "$SSH_USER"@target:/home/$SSH_USER/
+
+                            ssh $SSH_OPTS "$SSH_USER"@target "
+                                sudo mv /home/$SSH_USER/myapp.service /etc/systemd/system/myapp.service &&
+                                sudo systemctl daemon-reload &&
+                                sudo systemctl enable --now myapp &&
+                                sudo systemctl restart myapp
+                            "
                         '''
                     }
                 }

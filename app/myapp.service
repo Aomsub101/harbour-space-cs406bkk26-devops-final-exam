@@ -1,0 +1,14 @@
+[Unit]
+Description=MyApp Node.js Service
+After=network.target
+
+[Service]
+Type=simple
+User=laborant
+WorkingDirectory=/home/laborant
+ExecStart=/usr/bin/node /home/laborant/index.js
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
