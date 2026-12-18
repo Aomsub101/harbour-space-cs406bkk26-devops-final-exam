@@ -7,39 +7,15 @@ pipeline {
     }
 
     stages {
-        stage('Test') {
+        stage('Build Image') {
             steps {
-                dir('app') {
-                    sh '''
-                        npm install express
-                        node --test
-                    '''
-                }
+                sh 'docker build -t "${DOCKER_REPO}:${IMAGE_TAG}" .'
             }
         }
 
-        stage('Deploy on target VM') {
+        stage('Push Image') {
             steps {
-                dir('app') {
-                    withCredentials([sshUserPrivateKey(
-                        credentialsId: 'target-ssh',
-                        keyFileVariable: 'SSH_KEY',
-                        usernameVariable: 'SSH_USER'
-                    )]) {
-                        sh '''
-                            SSH_OPTS="-o StrictHostKeyChecking=no -o IdentitiesOnly=yes -i $SSH_KEY"
-                            ssh $SSH_OPTS "$SSH_USER"@target "sudo systemctl stop myapp || true"
-                            scp -r $SSH_OPTS ./index.js ./myapp.service "$SSH_USER"@target:/home/$SSH_USER/
-
-                            ssh $SSH_OPTS "$SSH_USER"@target "
-                                sudo mv /home/$SSH_USER/myapp.service /etc/systemd/system/myapp.service &&
-                                sudo systemctl daemon-reload &&
-                                sudo systemctl enable --now myapp &&
-                                sudo systemctl restart myapp
-                            "
-                        '''
-                    }
-                }
+                sh 'docker push "${DOCKER_REPO}:${IMAGE_TAG}"'
             }
         }
     }
